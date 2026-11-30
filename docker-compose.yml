@@ -1,23 +1,43 @@
 # Example compose file. Adjust the image tag, host folder and interfaces.
+# Every setting the app reads is listed below; commented-out lines show the
+# default and can be uncommented to change it. See "Settings" in README.md.
 services:
   reveille:
     image: davidshawcodes/travelersreveille:0.1.0
     container_name: reveille
     # Host networking is required: ARP, Bonjour, SSDP and Wake-on-LAN all use
     # broadcast or multicast, which Docker's default bridge network blocks.
+    # It also means Docker ignores `ports:`; set the web UI port with
+    # HTTP_PORT below instead.
     network_mode: host
     cap_add:
       - NET_RAW            # ICMP ping, used to check that a woken device came up
     environment:
-      - HTTP_PORT=8085
+      # --- Network ---
+      - HTTP_PORT=8085     # port for the web UI and API
+      # - HTTP_ADDR=192.168.4.10   # listen on one address only (default: all)
       - INTERFACES=eth0    # comma-separated; leave out to use every physical interface
-      - TZ=America/New_York
-      - PUID=568
-      - PGID=568
-      # Optional: encrypt the database. Put the passphrase in a file only you can read.
+
+      # --- User and time ---
+      - PUID=568           # user the app runs as; also owns the files in /data
+      - PGID=568           # group the app runs as
+      - TZ=America/New_York  # log timestamps (default UTC); schedules have their own time zone
+
+      # --- Security (optional) ---
+      # Encrypt the database. Prefer the _FILE form with a secret only you can read.
       # - DB_KEY_FILE=/run/secrets/reveille_db_key
-      # Optional: require a password for the web UI and API.
+      # - DB_KEY=your-passphrase
+      # Convert an encrypted database back to plain SQLite: start once with
+      # the current key and this set, then remove both.
+      # - DB_DECRYPT=true
+      # Require a password for the web UI and API.
       # - UI_PASSWORD_FILE=/run/secrets/reveille_ui_password
+      # - UI_PASSWORD=your-password
+
+      # --- Other ---
+      # - LOG_LEVEL=info   # debug, info, warn or error
+      # - OUI_FILE=/app/oui.csv   # MAC vendor list; the image includes one
+      # - DATA_DIR=/data   # leave as /data to match the volume below
     volumes:
       - /mnt/tank/apps/reveille:/data   # the database lives here, outside the container
     # secrets:
