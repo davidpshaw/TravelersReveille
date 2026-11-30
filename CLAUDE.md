@@ -11,6 +11,8 @@ except the SQLCipher driver vendored in `third_party/go-sqlcipher`.
 
 - Repo: `TravelersReveille` · Docker image: `davidshawcodes/travelersreveille`
   (Docker Hub needs lower case) · binary and container: `reveille`
+- Accounts differ: GitHub is `davidpshaw` (so the Go module path is
+  `github.com/davidpshaw/TravelersReveille`), Docker Hub is `davidshawcodes`.
 - License: GPL-3.0. New dependencies must be GPL-compatible.
 - Owner works in Docker on a TrueNAS box with several 192.168.x subnets
   (one per Eero router).
@@ -22,9 +24,31 @@ make test    # go test -race ./...
 make lint    # go vet ./... + go run ./tools/doccheck
 make build   # bin/reveille (needs a C compiler: CGO for SQLCipher)
 make run     # runs with ./data as the data folder
+make docker VERSION=0.1.0   # image davidshawcodes/travelersreveille:0.1.0
 ```
 
 Run `make lint` and `make test` before every commit.
+
+To publish: `make docker VERSION=x.y.z`, tag it `latest` too, then
+`docker push` both tags (the owner runs `docker login` first). Images are
+amd64 only so far; `make docker-multiarch` (adds arm64) has never been run.
+
+## Local development (Windows + WSL)
+
+The owner's PC runs Windows; build and run happen in WSL (Ubuntu 26.04, with
+Go, make, Docker Engine and the Compose v2 plugin).
+
+- From the Windows-side shell, run Linux commands as
+  `MSYS_NO_PATHCONV=1 wsl -- bash -lc '...'` (without the variable, Git Bash
+  mangles `/mnt/c/...` paths). The repo is `/mnt/c/Users/David/VSCode/TravelersReveille`.
+- Compose is `docker compose` (with a space), not `docker-compose`.
+- `docker-compose.override.yml` is local and git-ignored: it builds the
+  `:dev` image from source, keeps data in `~/reveille-data` (not on `/mnt/c`,
+  where SQLite locking is unreliable), and runs as uid/gid 1000. So
+  `docker compose up -d --build` runs the current code.
+- WSL uses mirrored networking (`networkingMode=mirrored` in
+  `%UserProfile%\.wslconfig`), so the app sees the LAN (192.168.4.0/22).
+  In WSL's default NAT mode it sees only a private 172.x network.
 
 ## Rules
 
@@ -62,8 +86,11 @@ Run `make lint` and `make test` before every commit.
 
 ## Not yet verified
 
-- The Docker image has never been built (the original workspace had no
-  Docker daemon). The static binary builds and runs.
+- The Docker image builds, runs and passes its healthcheck (in WSL, and
+  0.1.0 pulled back from Docker Hub). It hasn't run on TrueNAS yet, and the
+  arm64 build is untested.
+- ARP sweeps and Wake-on-LAN through WSL's mirrored networking are untested;
+  Windows owns the network adapter, so raw frames may not reach the LAN.
 - mDNS and SSDP are tested against hand-built packets only, not real
   devices. ARP, the store, encryption, scheduling, wake, the API and the UI
   were exercised end to end.
