@@ -8,9 +8,23 @@ package config
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
+)
+
+// secretsDir is where Docker and Compose mount secrets inside a container.
+// It's a variable, not a constant, only so tests can point it at a
+// temporary folder.
+var secretsDir = "/run/secrets"
+
+// Default secret names. A Compose secret with this name is picked up
+// automatically from secretsDir, with no environment variable needed.
+const (
+	dbKeySecret      = "reveille_db_key"
+	uiPasswordSecret = "reveille_ui_password"
 )
 
 // Config holds every start-up setting for the application.
@@ -25,11 +39,16 @@ type Config struct {
 	Interfaces []string
 	// DBKey is the SQLCipher passphrase. Empty means the database is not encrypted.
 	DBKey string
+	// DBKeySource says where DBKey came from (for the start-up log; never
+	// the key itself): a file path, "DB_KEY", or "" when there is no key.
+	DBKeySource string
 	// DBDecrypt asks the app to convert an encrypted database back to plain
 	// SQLite on start. It needs DBKey to be set.
 	DBDecrypt bool
 	// UIPassword, when set, protects the web UI and API.
 	UIPassword string
+	// UIPasswordSource says where UIPassword came from, like DBKeySource.
+	UIPasswordSource string
 	// PUID and PGID are the user and group IDs the app switches to after
 	// start-up when it was started as root. -1 means "do not switch".
 	PUID int
@@ -42,9 +61,10 @@ type Config struct {
 
 // Load builds a Config from the process environment.
 //
-// Secrets can be given directly (DB_KEY, UI_PASSWORD) or as a file path
-// (DB_KEY_FILE, UI_PASSWORD_FILE), which works with Docker secrets. When both
-// are given, the file wins.
+// The database key and UI password can each come from one place: a Compose
+// secret mounted at /run/secrets/reveille_db_key (or reveille_ui_password),
+// a file named by DB_KEY_FILE (or UI_PASSWORD_FILE), or the value itself in
+// DB_KEY (or UI_PASSWORD). See secret for the rules.
 //
 // Parameters: none.
 //
@@ -81,10 +101,10 @@ func LoadFrom(getenv func(string) string) (Config, error) {
 	}
 
 	var err error
-	if c.DBKey, err = secret(getenv, "DB_KEY"); err != nil {
+	if c.DBKey, c.DBKeySource, err = secret(getenv, "database key", "DB_KEY", dbKeySecret); err != nil {
 		return c, err
 	}
-	if c.UIPassword, err = secret(getenv, "UI_PASSWORD"); err != nil {
+	if c.UIPassword, c.UIPasswordSource, err = secret(getenv, "UI password", "UI_PASSWORD", uiPasswordSecret); err != nil {
 		return c, err
 	}
 
@@ -92,7 +112,8 @@ func LoadFrom(getenv func(string) string) (Config, error) {
 		return c, fmt.Errorf("DB_DECRYPT: %w", err)
 	}
 	if c.DBDecrypt && c.DBKey == "" {
-		return c, errors.New("DB_DECRYPT=true needs the current key in DB_KEY or DB_KEY_FILE")
+		return c, errors.New("DB_DECRYPT=true needs the current database key " +
+			"(the reveille_db_key secret, DB_KEY_FILE or DB_KEY)")
 	}
 
 	if c.PUID, err = parseID(getenv("PUID")); err != nil {
@@ -119,27 +140,80 @@ func valueOr(v, def string) string {
 	return v
 }
 
-// secret reads a secret from NAME_FILE (preferred) or NAME.
+// secret finds a secret (the database key or UI password) in exactly one
+// of three places:
+//
+//  1. the default secret file, /run/secrets/<secretName>, which is where a
+//     Compose secret with that name is mounted (no variable needed);
+//  2. a file named by NAME_FILE, for other setups (Kubernetes, custom
+//     mounts). Setting it replaces the default file, so it is fine for it to
+//     point at the default path;
+//  3. the value itself in NAME.
+//
+// Setting NAME as well as a file is an error rather than a silent choice,
+// so a forgotten setting can't quietly win. An empty file is also an error:
+// it would otherwise turn the password or encryption off without a word.
 //
 // Trailing newlines are trimmed from file contents, because editors and
 // `echo` usually add one.
 //
 // Parameters:
 //   - getenv: the environment lookup function.
-//   - name: the base variable name, e.g. "DB_KEY".
+//   - what: a readable name for error messages, e.g. "UI password".
+//   - name: the base variable name, e.g. "UI_PASSWORD".
+//   - secretName: the default secret's file name, e.g. "reveille_ui_password".
 //
 // Returns:
-//   - string: the secret, or "" if neither variable is set.
-//   - error: non-nil if NAME_FILE is set but the file can't be read.
-func secret(getenv func(string) string, name string) (string, error) {
-	if path := getenv(name + "_FILE"); path != "" {
-		b, err := os.ReadFile(path)
-		if err != nil {
-			return "", fmt.Errorf("%s_FILE: %w", name, err)
+//   - string: the secret, or "" if none is set.
+//   - string: where it came from (a file path or the variable name), or "".
+//   - error: non-nil if it is set in two places or its file can't be used.
+func secret(getenv func(string) string, what, name, secretName string) (string, string, error) {
+	direct := getenv(name)
+	path := getenv(name + "_FILE")
+	fromVar := path != ""
+	if path == "" {
+		// os.Stat checks whether a file exists without reading it.
+		def := filepath.Join(secretsDir, secretName)
+		if _, err := os.Stat(def); !errors.Is(err, fs.ErrNotExist) {
+			path = def
 		}
-		return strings.TrimRight(string(b), "\r\n"), nil
 	}
-	return getenv(name), nil
+
+	switch {
+	case path == "":
+		if direct == "" {
+			return "", "", nil
+		}
+		return direct, name, nil
+	case direct != "" && fromVar:
+		return "", "", fmt.Errorf("the %s is set twice, in %s and %s_FILE; use only one", what, name, name)
+	case direct != "":
+		return "", "", fmt.Errorf("the %s is set twice, in %s and in the secret file %s; "+
+			"remove %s or the secret", what, name, path, name)
+	}
+
+	b, err := os.ReadFile(path)
+	if err != nil {
+		hint := ""
+		if fromVar && errors.Is(err, fs.ErrNotExist) {
+			hint = " (this is a path inside the container, not on the host; " +
+				"mount the file there, or use a Compose secret named " + secretName + ")"
+		}
+		if info, statErr := os.Stat(path); statErr == nil && info.IsDir() {
+			hint = " (it is a folder, not a file: Docker creates an empty folder when " +
+				"the file it should mount doesn't exist on the host, so check that path)"
+		}
+		where := path
+		if fromVar {
+			where = name + "_FILE " + path
+		}
+		return "", "", fmt.Errorf("reading the %s from %s: %w%s", what, where, err, hint)
+	}
+	value := strings.TrimRight(string(b), "\r\n")
+	if value == "" {
+		return "", "", fmt.Errorf("the %s file %s is empty", what, path)
+	}
+	return value, path, nil
 }
 
 // parseBool turns "true"/"1"/"yes" and "false"/"0"/"no"/"" into a bool.

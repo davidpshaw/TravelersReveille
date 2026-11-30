@@ -71,7 +71,7 @@ func prepareEncryption(path string, opts Options, log *slog.Logger) (string, err
 	}
 	switch {
 	case state == fileEncrypted && opts.Key == "":
-		return "", errors.New("the database is encrypted but no key was given; set DB_KEY_FILE or DB_KEY")
+		return "", errors.New("the database is encrypted but no key was given; mount the key as the reveille_db_key secret, or set DB_KEY_FILE or DB_KEY")
 	case state == filePlain && opts.Key != "" && !opts.Decrypt:
 		log.Info("encrypting the existing database")
 		if err := convert(path, opts.DataDir, "", opts.Key, "pre-encrypt"); err != nil {

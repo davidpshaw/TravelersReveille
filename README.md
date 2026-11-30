@@ -27,7 +27,7 @@ button or on a schedule.
 ```yaml
 services:
   reveille:
-    image: davidshawcodes/travelersreveille:0.1.2
+    image: davidshawcodes/travelersreveille:0.1.3
     network_mode: host        # required: broadcast and multicast don't cross Docker's bridge
     cap_add: [NET_RAW]        # ICMP ping for wake checks
     environment:
@@ -46,7 +46,9 @@ The app refuses to start if `/data` isn't mounted. That's deliberate: without
 the mount, the database would live inside the container and the next upgrade
 would delete it.
 
-See `docker-compose.yml` for a fuller example with encryption and a UI password.
+To require a login password or encrypt the database, see
+[Password and encryption](#password-and-encryption). `docker-compose.yml`
+is a fuller example listing every setting.
 
 ## Settings
 
@@ -58,44 +60,142 @@ See `docker-compose.yml` for a fuller example with encryption and a UI password.
 | `INTERFACES` | (auto) | Comma-separated interfaces to scan, e.g. `eth0,eth1`. Auto picks every physical interface with an IPv4 address and skips Docker, VPN and loopback interfaces. |
 | `PUID` / `PGID` | `568` | User and group the app runs as after start-up. It also owns the files in `/data`. |
 | `TZ` | `UTC` | Time zone for log timestamps. Schedules have their own time zone. |
-| `DB_KEY_FILE` / `DB_KEY` | (none) | Turns on database encryption (see below). Set one or the other, not both: `DB_KEY` is the key itself; `DB_KEY_FILE` is the path, inside the container, of a file holding it (see [Secrets in files](#secrets-in-files)). |
+| `UI_PASSWORD` | (none) | Requires this password for the UI and API. Or use the `reveille_ui_password` secret instead; see [Password and encryption](#password-and-encryption). |
+| `DB_KEY` | (none) | Encrypts the database with this key. Or use the `reveille_db_key` secret instead (recommended). |
 | `DB_DECRYPT` | `false` | With the current key set, converts an encrypted database back to plain SQLite. |
-| `UI_PASSWORD_FILE` / `UI_PASSWORD` | (none) | Requires this password for the UI and API. Set one or the other, not both: `UI_PASSWORD` is the password itself; `UI_PASSWORD_FILE` is the path, inside the container, of a file holding it. |
+| `UI_PASSWORD_FILE` / `DB_KEY_FILE` | (none) | Advanced: read the password or key from a file at some other path *inside the container*, instead of the secret. See [Other places for the files](#other-places-for-the-files). |
 | `OUI_FILE` | `/app/oui.csv` | IEEE MAC vendor list. The Docker image includes it. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 
 The scan interval, enabled protocols and default schedule time zone are set
 on the Settings page and stored in the database.
 
-### Secrets in files
+## Password and encryption
 
-The database key and the UI password can each be given in one of two ways.
-Pick one; if both are set, the `_FILE` one is used and the other is ignored.
+Both are optional and off by default:
 
-- **Directly:** `UI_PASSWORD=your-password`. Simple, but anyone who can read
-  the compose file or run `docker inspect` can see it.
-- **In a file:** `UI_PASSWORD_FILE=/run/secrets/reveille_ui_password`. The
-  container can't see the NAS's files, so the file has to be mounted into it,
-  and the `_FILE` setting names the path **inside the container**, not the
-  path on the NAS. Compose `secrets:` does the mounting:
+- **Login password:** the UI and API ask for a password.
+- **Database encryption:** the database file is encrypted with SQLCipher
+  (AES-256), so a copy of the file or its backups is unreadable without the
+  key.
+
+Each can be set in one of two ways. Use one way for each, not both: if the
+app finds a value in both places it stops and the log says which two.
+
+| | Login password | Encryption key |
+| --- | --- | --- |
+| **Simple:** in the compose file | `UI_PASSWORD=your-password` | `DB_KEY=your-key` |
+| **Private:** a file on the NAS, as a Compose secret | secret `reveille_ui_password` | secret `reveille_db_key` |
+
+The simple way puts the value where anyone who can read the compose file,
+see the app's settings in TrueNAS, or run `docker inspect` can see it. That
+may be fine for a login password on a home network. For the encryption key,
+use the private way: a key sitting next to the database protects nothing.
+
+### The private way, step by step
+
+**1. Make the files on the NAS.** Run these on the NAS (on TrueNAS: System →
+Shell, or SSH). They need root: if you're logged in as `admin`, run
+`sudo -i` first. Use only the lines you need:
+
+```sh
+mkdir -p /mnt/tank/apps/reveille-secrets
+cd /mnt/tank/apps/reveille-secrets
+
+# Encryption key: 32 random bytes from OpenSSL, written as 44 characters.
+openssl rand -base64 32 > db_key
+
+# Login password: type it at the prompt (it isn't shown or kept in history).
+printf 'Password: '; read -rs pw; printf '%s\n' "$pw" > ui_password; unset pw; echo
+
+# Only root may read them.
+chown root:root db_key ui_password
+chmod 600 db_key ui_password
+```
+
+- OpenSSL is already installed on TrueNAS and most Linux systems. A random
+  key is far stronger than anything typed by hand, but any long passphrase
+  also works.
+- Keep the files owned by root, not by `PUID` (568). The app starts as root
+  and reads them before it switches to `PUID`, and on TrueNAS 568 is the
+  shared "apps" user that other apps also run as. (Don't set `user:` in the
+  compose file; the app needs to start as root.)
+- One value per file. A trailing newline is ignored.
+
+**2. Save a copy of the key off the NAS.** A password manager is ideal;
+`cat /mnt/tank/apps/reveille-secrets/db_key` shows it. **If the key is lost,
+the database can't be recovered.**
+
+**3. Add the secrets to the compose file.** No environment variable is
+needed: the app looks for these two names.
 
 ```yaml
 services:
   reveille:
-    environment:
-      - UI_PASSWORD_FILE=/run/secrets/reveille_ui_password   # inside the container
+    # ...image, network_mode, environment, volumes as before...
     secrets:
-      - reveille_ui_password
+      - reveille_ui_password     # turns on the login page
+      - reveille_db_key          # turns on encryption
 
-secrets:
+secrets:                         # at the left margin, not under services:
   reveille_ui_password:
-    file: /mnt/tank/apps/reveille-secrets/ui_password       # on the NAS
+    file: /mnt/tank/apps/reveille-secrets/ui_password
+  reveille_db_key:
+    file: /mnt/tank/apps/reveille-secrets/db_key
 ```
 
-A trailing newline in the file is ignored. The file is read before the app
-switches to `PUID`, so make it owned by root and readable by root only
-(`chmod 600`) rather than owned by `PUID`, which on TrueNAS is the "apps"
-user shared with other apps.
+Change the `file:` paths to where your files are, but keep the names
+`reveille_ui_password` and `reveille_db_key` exactly. How it works: Compose
+makes each file appear inside the container at `/run/secrets/<name>`, and
+the app looks there.
+
+**4. Restart** (`docker compose up -d`, or save the app in TrueNAS). The log
+shows where each value came from (never the value itself), and the result:
+
+```text
+msg="UI password is on" from=/run/secrets/reveille_ui_password
+msg="database key found" from=/run/secrets/reveille_db_key
+msg="encrypting the existing database"          (first start with a key only)
+msg="web UI listening" addr=:8085 login=true encrypted=true
+```
+
+**5. Delete the unencrypted backup.** When it first encrypts an existing
+database, the app saves a copy of the old, plain file as
+`backups/reveille-pre-encrypt-<date>-<time>.db`. Once you're happy, delete
+it. Backups made after that are encrypted with the same key.
+
+### Checking and undoing encryption
+
+- To check the file on disk, `head -c 16 reveille.db; echo` in the data
+  folder prints `SQLite format 3` for a plain database and random bytes for
+  an encrypted one. SQLCipher encrypts the write-ahead log too.
+- With a wrong key, or an encrypted database and no key, the app stops with
+  a clear error instead of starting with an empty database.
+- To turn encryption off, start once with the key still set and
+  `DB_DECRYPT=true`, then remove both.
+
+### If something's wrong
+
+The app stops at start-up, with the reason in the log, rather than run with
+a setting you didn't mean:
+
+- **"set twice"**: the password or key is in two places, such as
+  `UI_PASSWORD` and the secret. Remove one.
+- **"bind source path does not exist"** (from Docker, before the app
+  starts): a `file:` path under `secrets:` is wrong. Fix the path.
+- **"it is a folder, not a file"**: the same mistake with a `volumes:` mount
+  instead of `secrets:`; Docker mounts an empty folder in place of the
+  missing file.
+- **"is empty"**: the file has nothing in it, which would otherwise turn the
+  password or encryption off without a word.
+
+### Other places for the files
+
+For setups other than Compose secrets (Kubernetes, or a file mounted
+somewhere else), `UI_PASSWORD_FILE` and `DB_KEY_FILE` name a file to read
+instead. The path is **inside the container**, never a path on the NAS: the
+container can't see the NAS's files unless they're mounted in. Most people
+never need these.
 
 ## Upgrading
 
@@ -106,55 +206,6 @@ user shared with other apps.
 
 To roll back, stop the container, copy the backup over `/data/reveille.db`,
 and start the previous image tag.
-
-## Encryption
-
-Encryption is off by default. To turn it on, give the app a key.
-
-**1. Create a random key with OpenSSL.** Run this on the NAS (on TrueNAS:
-System → Shell, or SSH). OpenSSL is already installed on TrueNAS and most
-Linux systems.
-
-```sh
-mkdir -p /mnt/tank/apps/reveille-secrets
-openssl rand -base64 32 > /mnt/tank/apps/reveille-secrets/db_key
-chmod 600 /mnt/tank/apps/reveille-secrets/db_key
-```
-
-- `openssl rand -base64 32` makes 32 random bytes (256 bits) and writes them
-  as 44 printable characters, e.g. `q3J0v8...Xk=`. The app uses the whole
-  line as the key.
-- `chmod 600` lets only root read the file. Keep it owned by root, not by
-  `PUID` (568): the container starts as root and reads the key before it
-  switches to `PUID`, and on TrueNAS 568 is the shared "apps" user that other
-  apps also run as. (Don't set `user:` in the compose file; the app needs to
-  start as root.)
-- Any long passphrase works too, but a random key is stronger than anything
-  typed by hand.
-
-**2. Save a copy of the key somewhere off the NAS** (a password manager is
-ideal): `cat /mnt/tank/apps/reveille-secrets/db_key` shows it. If the key is
-lost, the database can't be recovered.
-
-**3. Give the key to the container.** Mount the file as a secret and set
-`DB_KEY_FILE=/run/secrets/reveille_db_key`: the path inside the container,
-not on the NAS (see [Secrets in files](#secrets-in-files)).
-
-**4. Restart.** An existing plain database is backed up and then converted;
-the log shows `encrypting the existing database`, then `encrypted=true` on
-the `web UI listening` line. SQLCipher encrypts the whole file, including the
-write-ahead log, with AES-256. To check, `head -c 16` on `reveille.db` shows
-`SQLite format 3` for a plain file and random bytes for an encrypted one.
-
-- **Delete the unencrypted backup.** The backup made just before conversion
-  (`backups/reveille-pre-encrypt-<date>-<time>.db`) is a copy of the old,
-  plain database.
-  Once encryption is working, delete it. Backups made after that are
-  encrypted with the same key.
-- With a wrong key, or an encrypted database and no key, the app stops with a
-  clear error instead of starting with an empty database.
-- To turn encryption off, start once with the key and `DB_DECRYPT=true`, then
-  remove both settings.
 
 ## Multiple subnets
 

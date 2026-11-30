@@ -73,6 +73,14 @@ func run() error {
 	log := newLogger(cfg.LogLevel)
 	slog.SetDefault(log)
 	log.Info("starting reveille", "version", version)
+	// Say where each secret came from (never the secret itself), so a
+	// misplaced setting is easy to spot in the log.
+	if cfg.UIPasswordSource != "" {
+		log.Info("UI password is on", "from", cfg.UIPasswordSource)
+	}
+	if cfg.DBKeySource != "" {
+		log.Info("database key found", "from", cfg.DBKeySource)
+	}
 
 	ifaces, err := netinfo.List(cfg.Interfaces)
 	if err != nil {

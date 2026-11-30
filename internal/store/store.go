@@ -263,7 +263,7 @@ func checkKey(db *sql.DB, key string) error {
 		return nil
 	}
 	if key == "" {
-		return fmt.Errorf("cannot read the database (is it encrypted? set DB_KEY_FILE): %w", err)
+		return fmt.Errorf("cannot read the database (is it encrypted? give it the key with the reveille_db_key secret, DB_KEY_FILE or DB_KEY): %w", err)
 	}
 	return keyError(err)
 }

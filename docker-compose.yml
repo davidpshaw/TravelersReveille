@@ -3,7 +3,7 @@
 # default and can be uncommented to change it. See "Settings" in README.md.
 services:
   reveille:
-    image: davidshawcodes/travelersreveille:0.1.2
+    image: davidshawcodes/travelersreveille:0.1.3
     container_name: reveille
     # Host networking is required: ARP, Bonjour, SSDP and Wake-on-LAN all use
     # broadcast or multicast, which Docker's default bridge network blocks.
@@ -25,53 +25,45 @@ services:
       - PGID=568           # group the app runs as
       - TZ=America/New_York  # log timestamps (default UTC); schedules have their own time zone
 
-      # --- Security (optional) ---
-      # The UI password and the database key can each be set in ONE of two
-      # ways. Use either line of a pair, never both: if both are set, the
-      # *_FILE line wins and the other is ignored.
+      # --- Login password and database encryption (optional) ---
+      # Two ways to set each; use one, not both (the app stops with an error
+      # that says so if it finds both):
       #
-      #   Option A, directly:  UI_PASSWORD=your-password
-      #     Simplest. Anyone who can read this file or run `docker inspect`
-      #     can see it.
+      #   Simple: write the password here. Anyone who can read this file
+      #   or run `docker inspect` can see it.
+      # - UI_PASSWORD=change-me
       #
-      #   Option B, from a file on the NAS (keeps it out of this file):
-      #     1. Put the password in a file on the NAS, e.g.
-      #        /mnt/tank/apps/reveille-secrets/ui_password
-      #        For the database key, make a random one with OpenSSL (see
-      #        "Encryption" in README.md) and keep a copy off the NAS:
-      #          openssl rand -base64 32 > /mnt/tank/apps/reveille-secrets/db_key
-      #          chmod 600 /mnt/tank/apps/reveille-secrets/db_key
-      #     2. Uncomment the matching lines in BOTH secrets: sections near the
-      #        bottom of this file, and set file: to that NAS path. This makes
-      #        the file appear inside the container as /run/secrets/<name>.
-      #     3. Uncomment the *_FILE line below. Leave it as /run/secrets/...:
-      #        the app reads the file from inside the container, so never put
-      #        the NAS path here.
+      #   More private: keep the password and/or encryption key in files on
+      #   the NAS, and uncomment the two secrets: sections at the bottom of
+      #   this file. Nothing else is needed here; the app finds them by name.
       #
-      # Require a password for the web UI and API (pick one line):
-      # - UI_PASSWORD=your-password                            # option A
-      # - UI_PASSWORD_FILE=/run/secrets/reveille_ui_password   # option B
-      # Encrypt the database (pick one line). Keep the key safe: without it
-      # the data can't be recovered.
-      # - DB_KEY=your-passphrase                               # option A
-      # - DB_KEY_FILE=/run/secrets/reveille_db_key             # option B
       # Convert an encrypted database back to plain SQLite: start once with
-      # the current key and this set, then remove both.
+      # the key still set and this line added, then remove both.
       # - DB_DECRYPT=true
 
       # --- Other ---
       # - LOG_LEVEL=info   # debug, info, warn or error
       # - OUI_FILE=/app/oui.csv   # MAC vendor list; the image includes one
       # - DATA_DIR=/data   # leave as /data to match the volume below
+      # Advanced, rarely needed: read the password or key from some other
+      # path inside the container (e.g. Kubernetes), instead of the secrets
+      # below. A path inside the container, never a path on the NAS.
+      # - UI_PASSWORD_FILE=/some/path/in/the/container
+      # - DB_KEY_FILE=/some/path/in/the/container
     volumes:
       - /mnt/tank/apps/reveille:/data   # the database lives here, outside the container
+    # Uncomment the ones you use, here and in the secrets: section below.
     # secrets:
-    #   - reveille_db_key
-    #   - reveille_ui_password
+    #   - reveille_ui_password   # turns on the login page
+    #   - reveille_db_key        # turns on database encryption
     restart: unless-stopped
 
+# Files on the NAS holding the password and key, one value per file. Make
+# them with the commands in README.md ("Password and encryption"): owned by
+# root, chmod 600. Change file: to your paths, but keep the names
+# reveille_ui_password and reveille_db_key exactly: the app looks for them.
 # secrets:
-#   reveille_db_key:
-#     file: /mnt/tank/apps/reveille-secrets/db_key
 #   reveille_ui_password:
 #     file: /mnt/tank/apps/reveille-secrets/ui_password
+#   reveille_db_key:
+#     file: /mnt/tank/apps/reveille-secrets/db_key
