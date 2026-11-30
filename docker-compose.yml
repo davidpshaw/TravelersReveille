@@ -37,6 +37,10 @@ services:
       #   Option B, from a file on the NAS (keeps it out of this file):
       #     1. Put the password in a file on the NAS, e.g.
       #        /mnt/tank/apps/reveille-secrets/ui_password
+      #        For the database key, make a random one with OpenSSL (see
+      #        "Encryption" in README.md) and keep a copy off the NAS:
+      #          openssl rand -base64 32 > /mnt/tank/apps/reveille-secrets/db_key
+      #          chmod 600 /mnt/tank/apps/reveille-secrets/db_key
       #     2. Uncomment the matching lines in BOTH secrets: sections near the
       #        bottom of this file, and set file: to that NAS path. This makes
       #        the file appear inside the container as /run/secrets/<name>.

@@ -93,7 +93,9 @@ secrets:
 ```
 
 A trailing newline in the file is ignored. The file is read before the app
-switches to `PUID`, so it can be readable by root only (`chmod 600`).
+switches to `PUID`, so make it owned by root and readable by root only
+(`chmod 600`) rather than owned by `PUID`, which on TrueNAS is the "apps"
+user shared with other apps.
 
 ## Upgrading
 
@@ -107,7 +109,11 @@ and start the previous image tag.
 
 ## Encryption
 
-Encryption is off by default. To turn it on, give the app a key:
+Encryption is off by default. To turn it on, give the app a key.
+
+**1. Create a random key with OpenSSL.** Run this on the NAS (on TrueNAS:
+System → Shell, or SSH). OpenSSL is already installed on TrueNAS and most
+Linux systems.
 
 ```sh
 mkdir -p /mnt/tank/apps/reveille-secrets
@@ -115,14 +121,36 @@ openssl rand -base64 32 > /mnt/tank/apps/reveille-secrets/db_key
 chmod 600 /mnt/tank/apps/reveille-secrets/db_key
 ```
 
-Then mount that file into the container as a secret and set
-`DB_KEY_FILE=/run/secrets/reveille_db_key` (the path inside the container, not
-on the NAS; see [Secrets in files](#secrets-in-files)). On the next start, an existing plain database is backed up and then
-converted. SQLCipher encrypts the whole file, including the write-ahead log,
-with AES-256.
+- `openssl rand -base64 32` makes 32 random bytes (256 bits) and writes them
+  as 44 printable characters, e.g. `q3J0v8...Xk=`. The app uses the whole
+  line as the key.
+- `chmod 600` lets only root read the file. Keep it owned by root, not by
+  `PUID` (568): the container starts as root and reads the key before it
+  switches to `PUID`, and on TrueNAS 568 is the shared "apps" user that other
+  apps also run as. (Don't set `user:` in the compose file; the app needs to
+  start as root.)
+- Any long passphrase works too, but a random key is stronger than anything
+  typed by hand.
 
-- **Keep the key safe.** If you lose it, the data can't be recovered. Backups
-  are encrypted with the same key.
+**2. Save a copy of the key somewhere off the NAS** (a password manager is
+ideal): `cat /mnt/tank/apps/reveille-secrets/db_key` shows it. If the key is
+lost, the database can't be recovered.
+
+**3. Give the key to the container.** Mount the file as a secret and set
+`DB_KEY_FILE=/run/secrets/reveille_db_key`: the path inside the container,
+not on the NAS (see [Secrets in files](#secrets-in-files)).
+
+**4. Restart.** An existing plain database is backed up and then converted;
+the log shows `encrypting the existing database`, then `encrypted=true` on
+the `web UI listening` line. SQLCipher encrypts the whole file, including the
+write-ahead log, with AES-256. To check, `head -c 16` on `reveille.db` shows
+`SQLite format 3` for a plain file and random bytes for an encrypted one.
+
+- **Delete the unencrypted backup.** The backup made just before conversion
+  (`backups/reveille-pre-encrypt-<date>-<time>.db`) is a copy of the old,
+  plain database.
+  Once encryption is working, delete it. Backups made after that are
+  encrypted with the same key.
 - With a wrong key, or an encrypted database and no key, the app stops with a
   clear error instead of starting with an empty database.
 - To turn encryption off, start once with the key and `DB_DECRYPT=true`, then
