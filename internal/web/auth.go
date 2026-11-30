@@ -12,7 +12,7 @@ import (
 )
 
 // sessionCookie is the login cookie's name.
-const sessionCookie = "lanwake_session"
+const sessionCookie = "reveille_session"
 
 // sessionLifetime is how long a login lasts.
 const sessionLifetime = 30 * 24 * time.Hour

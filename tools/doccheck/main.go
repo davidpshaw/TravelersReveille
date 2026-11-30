@@ -1,4 +1,4 @@
-// Command doccheck enforces lanwake's comment rule: every Go function and
+// Command doccheck enforces reveille's comment rule: every Go function and
 // method, and every named JavaScript function, must have a doc comment that
 // explains its purpose, its parameters and its return value.
 //

@@ -36,7 +36,7 @@ func backup(dataDir, path, label string) (string, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
-	name := fmt.Sprintf("lanwake-%s-%s.db", label, time.Now().UTC().Format("20060102-150405"))
+	name := fmt.Sprintf("reveille-%s-%s.db", label, time.Now().UTC().Format("20060102-150405"))
 	dest := filepath.Join(dir, name)
 	if err := copyFile(path, dest); err != nil {
 		return "", err
@@ -92,7 +92,7 @@ func pruneBackups(dir string) error {
 	}
 	var names []string
 	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), "lanwake-") && strings.HasSuffix(e.Name(), ".db") {
+		if strings.HasPrefix(e.Name(), "reveille-") && strings.HasSuffix(e.Name(), ".db") {
 			names = append(names, e.Name())
 		}
 	}
@@ -109,7 +109,7 @@ func pruneBackups(dir string) error {
 // backupStamp pulls the "20060102-150405" timestamp out of a backup name.
 //
 // Parameters:
-//   - name: a file name like "lanwake-v1-20261130-140501.db".
+//   - name: a file name like "reveille-v1-20261130-140501.db".
 //
 // Returns:
 //   - string: the timestamp part, or the whole name if it doesn't match.

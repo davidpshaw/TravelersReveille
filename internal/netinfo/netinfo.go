@@ -42,7 +42,7 @@ func (i Interface) CIDR() string {
 // other virtual networks. They are skipped unless named explicitly.
 var skipPrefixes = []string{"docker", "br-", "veth", "virbr", "tailscale", "tun", "tap", "wg", "zt", "lo", "kube", "cni", "flannel", "vnet"}
 
-// List returns the interfaces lanwake should use.
+// List returns the interfaces reveille should use.
 //
 // With no names given, it picks every interface that is up, supports
 // broadcast, is not a loopback or virtual interface, and has an IPv4 address.

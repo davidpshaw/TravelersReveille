@@ -1,4 +1,4 @@
-// Package store keeps all of lanwake's data in one SQLite (or SQLCipher)
+// Package store keeps all of reveille's data in one SQLite (or SQLCipher)
 // database file.
 //
 // SQLite allows only one writer at a time, and several goroutines writing at
@@ -26,7 +26,7 @@ import (
 )
 
 // DBFileName is the database's file name inside the data folder.
-const DBFileName = "lanwake.db"
+const DBFileName = "reveille.db"
 
 // readPoolSize is how many read-only connections the store keeps open.
 const readPoolSize = 4
@@ -203,7 +203,7 @@ var driverSeq atomic.Int64
 //   - *sql.DB: the pool (connections are opened lazily).
 //   - error: non-nil if the pool can't be created.
 func openDB(path, key string, readOnly bool) (*sql.DB, error) {
-	name := fmt.Sprintf("lanwake-sqlite-%d", driverSeq.Add(1))
+	name := fmt.Sprintf("reveille-sqlite-%d", driverSeq.Add(1))
 	sql.Register(name, &sqlite3.SQLiteDriver{
 		ConnectHook: func(c *sqlite3.SQLiteConn) error {
 			return setupConn(c, readOnly)
@@ -278,7 +278,7 @@ func checkKey(db *sql.DB, key string) error {
 //   - error: a friendlier error if it was a key problem, otherwise err unchanged.
 func keyError(err error) error {
 	if err != nil && strings.Contains(err.Error(), "file is not a database") {
-		return errors.New("database key is wrong, or the file is not a lanwake database")
+		return errors.New("database key is wrong, or the file is not a reveille database")
 	}
 	return err
 }

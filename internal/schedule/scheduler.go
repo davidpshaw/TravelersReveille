@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/davidpshaw/lanwake/internal/events"
-	"github.com/davidpshaw/lanwake/internal/store"
-	"github.com/davidpshaw/lanwake/internal/wol"
+	"github.com/davidpshaw/TravelersReveille/internal/events"
+	"github.com/davidpshaw/TravelersReveille/internal/store"
+	"github.com/davidpshaw/TravelersReveille/internal/wol"
 )
 
 // lateLimit is how late a run may start and still go ahead. A run delayed

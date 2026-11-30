@@ -1,4 +1,4 @@
--- 001_init.sql: the first version of the lanwake schema.
+-- 001_init.sql: the first version of the reveille schema.
 -- Times are stored as Unix seconds (INTEGER) in UTC.
 
 CREATE TABLE subnets (

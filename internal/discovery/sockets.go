@@ -6,7 +6,7 @@ import (
 	"net"
 	"syscall"
 
-	"github.com/davidpshaw/lanwake/internal/netinfo"
+	"github.com/davidpshaw/TravelersReveille/internal/netinfo"
 )
 
 // multicastSender opens a UDP socket bound to one interface's address, set

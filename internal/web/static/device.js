@@ -30,7 +30,7 @@
     d.addresses = d.addresses || [];
     d.services = d.services || [];
     device = d;
-    document.title = d.display_name + ' · lanwake';
+    document.title = d.display_name + ' · Traveler\'s Reveille';
     $('title').textContent = d.display_name;
     $('dot').className = d.online ? 'dot on' : 'dot';
     // Don't overwrite a field the user is editing.

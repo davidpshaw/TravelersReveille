@@ -157,7 +157,7 @@ func (p *Pinger) echo(ctx context.Context, ip net.IP, timeout time.Duration) boo
 	msg[0] = 8 // echo request
 	binary.BigEndian.PutUint16(msg[4:], p.id)
 	binary.BigEndian.PutUint16(msg[6:], seq)
-	copy(msg[8:], "lanwake!")
+	copy(msg[8:], "reveille!")
 	binary.BigEndian.PutUint16(msg[2:], checksum(msg))
 
 	var dst net.Addr = &net.IPAddr{IP: ip}

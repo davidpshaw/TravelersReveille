@@ -1,8 +1,8 @@
 # Example compose file. Adjust the image tag, host folder and interfaces.
 services:
-  lanwake:
-    image: davidpshaw/lanwake:0.1.0
-    container_name: lanwake
+  reveille:
+    image: davidpshaw/travelersreveille:0.1.0
+    container_name: reveille
     # Host networking is required: ARP, Bonjour, SSDP and Wake-on-LAN all use
     # broadcast or multicast, which Docker's default bridge network blocks.
     network_mode: host
@@ -15,18 +15,18 @@ services:
       - PUID=568
       - PGID=568
       # Optional: encrypt the database. Put the passphrase in a file only you can read.
-      # - DB_KEY_FILE=/run/secrets/lanwake_db_key
+      # - DB_KEY_FILE=/run/secrets/reveille_db_key
       # Optional: require a password for the web UI and API.
-      # - UI_PASSWORD_FILE=/run/secrets/lanwake_ui_password
+      # - UI_PASSWORD_FILE=/run/secrets/reveille_ui_password
     volumes:
-      - /mnt/tank/apps/lanwake:/data   # the database lives here, outside the container
+      - /mnt/tank/apps/reveille:/data   # the database lives here, outside the container
     # secrets:
-    #   - lanwake_db_key
-    #   - lanwake_ui_password
+    #   - reveille_db_key
+    #   - reveille_ui_password
     restart: unless-stopped
 
 # secrets:
-#   lanwake_db_key:
-#     file: /mnt/tank/apps/lanwake-secrets/db_key
-#   lanwake_ui_password:
-#     file: /mnt/tank/apps/lanwake-secrets/ui_password
+#   reveille_db_key:
+#     file: /mnt/tank/apps/reveille-secrets/db_key
+#   reveille_ui_password:
+#     file: /mnt/tank/apps/reveille-secrets/ui_password

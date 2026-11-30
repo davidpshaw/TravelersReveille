@@ -1,4 +1,4 @@
-// Package config reads lanwake's settings from environment variables.
+// Package config reads reveille's settings from environment variables.
 //
 // Every setting has a sensible default so the container can start with no
 // configuration at all. Settings that change at runtime (scan interval,

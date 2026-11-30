@@ -1,11 +1,11 @@
 VERSION ?= dev
 TAGS = netgo osusergo sqlite_omit_load_extension
-IMAGE ?= davidpshaw/lanwake
+IMAGE ?= davidpshaw/travelersreveille
 
 .PHONY: build test lint run docker docker-multiarch
 
 build:
-	CGO_ENABLED=1 go build -trimpath -tags "$(TAGS)" -ldflags "-s -w -X main.version=$(VERSION)" -o bin/lanwake ./cmd/lanwake
+	CGO_ENABLED=1 go build -trimpath -tags "$(TAGS)" -ldflags "-s -w -X main.version=$(VERSION)" -o bin/reveille ./cmd/reveille
 
 test:
 	go test -race ./...
@@ -16,7 +16,7 @@ lint:
 
 run: build
 	mkdir -p data
-	DATA_DIR=./data ./bin/lanwake
+	DATA_DIR=./data ./bin/reveille
 
 docker:
 	docker build --build-arg VERSION=$(VERSION) -t $(IMAGE):$(VERSION) .

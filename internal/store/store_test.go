@@ -250,7 +250,7 @@ func TestBackupPruning(t *testing.T) {
 	bdir := filepath.Join(dir, backupDirName)
 	os.MkdirAll(bdir, 0o700)
 	for i := range 7 {
-		os.WriteFile(filepath.Join(bdir, fmt.Sprintf("lanwake-v1-2026010%d-000000.db", i+1)), nil, 0o600)
+		os.WriteFile(filepath.Join(bdir, fmt.Sprintf("reveille-v1-2026010%d-000000.db", i+1)), nil, 0o600)
 	}
 	if _, err := backup(dir, src, "v2"); err != nil {
 		t.Fatal(err)

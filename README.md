@@ -1,4 +1,6 @@
-# lanwake
+# Traveler's Reveille
+
+<sub>Repo: `TravelersReveille` · Image: `davidpshaw/travelersreveille` · Binary: `reveille`</sub>
 
 A small web app for your home network. It finds the devices on your LAN,
 lets you give them nicknames, and wakes them with Wake-on-LAN, either with a
@@ -21,8 +23,8 @@ button or on a schedule.
 
 ```yaml
 services:
-  lanwake:
-    image: davidpshaw/lanwake:0.1.0
+  reveille:
+    image: davidpshaw/travelersreveille:0.1.0
     network_mode: host        # required: broadcast and multicast don't cross Docker's bridge
     cap_add: [NET_RAW]        # ICMP ping for wake checks
     environment:
@@ -30,11 +32,11 @@ services:
       - PUID=568
       - PGID=568
     volumes:
-      - /mnt/tank/apps/lanwake:/data
+      - /mnt/tank/apps/reveille:/data
     restart: unless-stopped
 ```
 
-Create the host folder first (`mkdir -p /mnt/tank/apps/lanwake`), then
+Create the host folder first (`mkdir -p /mnt/tank/apps/reveille`), then
 `docker compose up -d` and open `http://<host>:8085`.
 
 The app refuses to start if `/data` isn't mounted. That's deliberate: without
@@ -47,7 +49,7 @@ See `docker-compose.yml` for a fuller example with encryption and a UI password.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `DATA_DIR` | `/data` | Folder holding `lanwake.db` and `backups/`. Must exist and be writable. |
+| `DATA_DIR` | `/data` | Folder holding `reveille.db` and `backups/`. Must exist and be writable. |
 | `HTTP_PORT` | `8085` | Port for the web UI and API. |
 | `HTTP_ADDR` | (all) | Address to listen on, e.g. `192.168.4.10` to serve one interface only. |
 | `INTERFACES` | (auto) | Comma-separated interfaces to scan, e.g. `eth0,eth1`. Auto picks every physical interface with an IPv4 address and skips Docker, VPN and loopback interfaces. |
@@ -69,7 +71,7 @@ on the Settings page and stored in the database.
 3. If the new version changes the database schema, the app first copies the
    database to `/data/backups/` and then migrates it. It keeps the last 5 backups.
 
-To roll back, stop the container, copy the backup over `/data/lanwake.db`,
+To roll back, stop the container, copy the backup over `/data/reveille.db`,
 and start the previous image tag.
 
 ## Encryption
@@ -77,9 +79,9 @@ and start the previous image tag.
 Encryption is off by default. To turn it on, give the app a key:
 
 ```sh
-mkdir -p /mnt/tank/apps/lanwake-secrets
-openssl rand -base64 32 > /mnt/tank/apps/lanwake-secrets/db_key
-chmod 600 /mnt/tank/apps/lanwake-secrets/db_key
+mkdir -p /mnt/tank/apps/reveille-secrets
+openssl rand -base64 32 > /mnt/tank/apps/reveille-secrets/db_key
+chmod 600 /mnt/tank/apps/reveille-secrets/db_key
 ```
 
 Then set `DB_KEY_FILE` to that file (as a Docker secret, or a read-only bind
@@ -156,7 +158,7 @@ rest_command:
     url: http://192.168.4.10:8085/api/devices/12/wake
     method: POST
     headers:
-      Authorization: !secret lanwake_bearer   # "Bearer <password>"
+      Authorization: !secret reveille_bearer   # "Bearer <password>"
 ```
 
 ## Development
@@ -167,7 +169,7 @@ driver, which is vendored in `third_party/go-sqlcipher`
 4.15.0). Builds need a C compiler but no network access.
 
 ```sh
-make build   # bin/lanwake
+make build   # bin/reveille
 make test    # unit tests with the race detector
 make lint    # go vet + the doc-comment check
 make run     # build and run with ./data as the data folder
@@ -182,7 +184,7 @@ JavaScript function has a JSDoc comment with `@param` and `@returns`.
 ### Layout
 
 ```text
-cmd/lanwake/          start-up, privilege drop, wiring, healthcheck subcommand
+cmd/reveille/          start-up, privilege drop, wiring, healthcheck subcommand
 internal/config/      environment variables
 internal/netinfo/     interfaces and subnets
 internal/discovery/   ARP, mDNS, SSDP, reverse DNS, merger, passive listeners
@@ -198,7 +200,7 @@ third_party/          vendored SQLCipher driver
 
 ### How writes work
 
-SQLite allows one writer at a time. lanwake keeps exactly one read-write
+SQLite allows one writer at a time. The app keeps exactly one read-write
 connection, owned by a writer goroutine. Every change is queued to it through
 `store.Write`, and it batches queued changes into one transaction, with a
 savepoint per change so one failure doesn't undo the others. Reads use a

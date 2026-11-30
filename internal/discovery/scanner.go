@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/davidpshaw/lanwake/internal/events"
-	"github.com/davidpshaw/lanwake/internal/netinfo"
-	"github.com/davidpshaw/lanwake/internal/store"
+	"github.com/davidpshaw/TravelersReveille/internal/events"
+	"github.com/davidpshaw/TravelersReveille/internal/netinfo"
+	"github.com/davidpshaw/TravelersReveille/internal/store"
 )
 
 // Listening windows for each protocol during a scan. All protocols run at

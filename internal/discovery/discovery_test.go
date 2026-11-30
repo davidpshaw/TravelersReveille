@@ -201,7 +201,7 @@ func TestParseSSDP(t *testing.T) {
 	}
 }
 
-// TestDescCacheRefusesOtherHosts checks a device can't make lanwake fetch a
+// TestDescCacheRefusesOtherHosts checks a device can't make reveille fetch a
 // URL on a different host.
 //
 // Parameters:

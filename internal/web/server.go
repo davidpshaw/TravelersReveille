@@ -1,4 +1,4 @@
-// Package web serves lanwake's user interface and JSON API.
+// Package web serves reveille's user interface and JSON API.
 //
 // The UI is plain HTML, CSS and JavaScript embedded in the binary, with no
 // external libraries, CDNs or web fonts. Every response carries a strict
@@ -16,13 +16,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/davidpshaw/lanwake/internal/discovery"
-	"github.com/davidpshaw/lanwake/internal/events"
-	"github.com/davidpshaw/lanwake/internal/icmp"
-	"github.com/davidpshaw/lanwake/internal/netinfo"
-	"github.com/davidpshaw/lanwake/internal/schedule"
-	"github.com/davidpshaw/lanwake/internal/store"
-	"github.com/davidpshaw/lanwake/internal/wol"
+	"github.com/davidpshaw/TravelersReveille/internal/discovery"
+	"github.com/davidpshaw/TravelersReveille/internal/events"
+	"github.com/davidpshaw/TravelersReveille/internal/icmp"
+	"github.com/davidpshaw/TravelersReveille/internal/netinfo"
+	"github.com/davidpshaw/TravelersReveille/internal/schedule"
+	"github.com/davidpshaw/TravelersReveille/internal/store"
+	"github.com/davidpshaw/TravelersReveille/internal/wol"
 )
 
 // staticFiles holds the CSS, JavaScript and icon; templateFiles the pages.

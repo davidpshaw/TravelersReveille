@@ -1,4 +1,4 @@
-// Command lanwake is a small web app for a home network: it finds devices
+// Command reveille is a small web app for a home network: it finds devices
 // with ARP, mDNS (Bonjour), SSDP (UPnP) and reverse DNS, lets you nickname
 // them, and wakes them with Wake-on-LAN, by hand or on a schedule.
 //
@@ -20,22 +20,22 @@ import (
 	"time"
 	_ "time/tzdata" // built-in time zone data, so schedules work in minimal images
 
-	"github.com/davidpshaw/lanwake/internal/config"
-	"github.com/davidpshaw/lanwake/internal/discovery"
-	"github.com/davidpshaw/lanwake/internal/events"
-	"github.com/davidpshaw/lanwake/internal/icmp"
-	"github.com/davidpshaw/lanwake/internal/netinfo"
-	"github.com/davidpshaw/lanwake/internal/schedule"
-	"github.com/davidpshaw/lanwake/internal/store"
-	"github.com/davidpshaw/lanwake/internal/web"
-	"github.com/davidpshaw/lanwake/internal/wol"
+	"github.com/davidpshaw/TravelersReveille/internal/config"
+	"github.com/davidpshaw/TravelersReveille/internal/discovery"
+	"github.com/davidpshaw/TravelersReveille/internal/events"
+	"github.com/davidpshaw/TravelersReveille/internal/icmp"
+	"github.com/davidpshaw/TravelersReveille/internal/netinfo"
+	"github.com/davidpshaw/TravelersReveille/internal/schedule"
+	"github.com/davidpshaw/TravelersReveille/internal/store"
+	"github.com/davidpshaw/TravelersReveille/internal/web"
+	"github.com/davidpshaw/TravelersReveille/internal/wol"
 )
 
 // version is set at build time with -ldflags "-X main.version=1.0.0".
 var version = "dev"
 
 // main runs the app and exits with status 1 if it fails to start. Run as
-// "lanwake healthcheck" it instead checks a running instance (for Docker's
+// "reveille healthcheck" it instead checks a running instance (for Docker's
 // HEALTHCHECK, since the image has no curl or wget).
 //
 // Parameters: none.
@@ -46,7 +46,7 @@ func main() {
 		os.Exit(healthcheck())
 	}
 	if err := run(); err != nil {
-		slog.Error("lanwake stopped", "err", err)
+		slog.Error("reveille stopped", "err", err)
 		os.Exit(1)
 	}
 }
@@ -72,7 +72,7 @@ func run() error {
 	}
 	log := newLogger(cfg.LogLevel)
 	slog.SetDefault(log)
-	log.Info("starting lanwake", "version", version)
+	log.Info("starting reveille", "version", version)
 
 	ifaces, err := netinfo.List(cfg.Interfaces)
 	if err != nil {

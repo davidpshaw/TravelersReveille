@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/davidpshaw/lanwake/internal/netinfo"
+	"github.com/davidpshaw/TravelersReveille/internal/netinfo"
 )
 
 // arpTablePath is where Linux shows its ARP (IP to MAC) table. With Docker

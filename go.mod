@@ -1,4 +1,4 @@
-module github.com/davidpshaw/lanwake
+module github.com/davidpshaw/TravelersReveille
 
 go 1.24
 

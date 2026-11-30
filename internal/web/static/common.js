@@ -1,4 +1,4 @@
-// common.js: helpers shared by every lanwake page.
+// common.js: helpers shared by every reveille page.
 //
 // Plain browser JavaScript with no libraries. Every page script runs after
 // this file and uses the functions on the global `lw` object. User data is
@@ -7,7 +7,7 @@
 
 const lw = (() => {
   /**
-   * Calls the lanwake JSON API.
+   * Calls the reveille JSON API.
    *
    * @param {string} method - HTTP method, e.g. "GET" or "PATCH".
    * @param {string} path - API path, e.g. "/api/devices".

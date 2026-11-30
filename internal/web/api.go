@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/davidpshaw/lanwake/internal/schedule"
-	"github.com/davidpshaw/lanwake/internal/store"
-	"github.com/davidpshaw/lanwake/internal/wol"
+	"github.com/davidpshaw/TravelersReveille/internal/schedule"
+	"github.com/davidpshaw/TravelersReveille/internal/store"
+	"github.com/davidpshaw/TravelersReveille/internal/wol"
 )
 
 // maxBody limits request bodies; every API request is small JSON.

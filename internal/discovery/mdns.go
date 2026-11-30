@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/davidpshaw/lanwake/internal/netinfo"
-	"github.com/davidpshaw/lanwake/internal/store"
+	"github.com/davidpshaw/TravelersReveille/internal/netinfo"
+	"github.com/davidpshaw/TravelersReveille/internal/store"
 )
 
 // mdnsGroup is the multicast address and port that mDNS (Bonjour) uses.

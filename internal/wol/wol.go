@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/davidpshaw/lanwake/internal/events"
-	"github.com/davidpshaw/lanwake/internal/icmp"
-	"github.com/davidpshaw/lanwake/internal/netinfo"
-	"github.com/davidpshaw/lanwake/internal/store"
+	"github.com/davidpshaw/TravelersReveille/internal/events"
+	"github.com/davidpshaw/TravelersReveille/internal/icmp"
+	"github.com/davidpshaw/TravelersReveille/internal/netinfo"
+	"github.com/davidpshaw/TravelersReveille/internal/store"
 )
 
 // How a wake is sent and verified.

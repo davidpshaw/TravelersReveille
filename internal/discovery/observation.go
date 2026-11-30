@@ -12,7 +12,7 @@ package discovery
 import (
 	"net"
 
-	"github.com/davidpshaw/lanwake/internal/store"
+	"github.com/davidpshaw/TravelersReveille/internal/store"
 )
 
 // Observation is what one protocol learned about one IP address.

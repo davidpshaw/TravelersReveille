@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/davidpshaw/lanwake/internal/netinfo"
-	"github.com/davidpshaw/lanwake/internal/store"
+	"github.com/davidpshaw/TravelersReveille/internal/netinfo"
+	"github.com/davidpshaw/TravelersReveille/internal/store"
 )
 
 // ssdpGroup is the multicast address and port that SSDP (UPnP) uses.
@@ -47,7 +47,7 @@ func buildMSearch(st string) []byte {
 		"MAN: \"ssdp:discover\"\r\n" +
 		"MX: " + strconv.Itoa(ssdpMX) + "\r\n" +
 		"ST: " + st + "\r\n" +
-		"USER-AGENT: lanwake/1 UPnP/1.1\r\n\r\n")
+		"USER-AGENT: reveille/1 UPnP/1.1\r\n\r\n")
 }
 
 // parseSSDP reads an SSDP message (a search answer or a NOTIFY).
@@ -137,7 +137,7 @@ func newDescCache() *descCache {
 // get returns the description at location, fetching it if not cached.
 //
 // Only plain-HTTP URLs on the device's own IP address are fetched, so a
-// device can't make lanwake request arbitrary other hosts.
+// device can't make reveille request arbitrary other hosts.
 //
 // Parameters:
 //   - ctx: cancels the fetch.

@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/davidpshaw/lanwake/internal/store"
+	"github.com/davidpshaw/TravelersReveille/internal/store"
 )
 
 // rdnsTimeout limits each reverse-DNS lookup.

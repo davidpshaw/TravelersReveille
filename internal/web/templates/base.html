@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Title}} · lanwake</title>
+<title>{{.Title}} · Traveler's Reveille</title>
 <link rel="stylesheet" href="/static/app.css?v={{.Version}}">
 <link rel="icon" href="/static/icon.svg?v={{.Version}}" type="image/svg+xml">
 </head>
 <body data-page="{{.Page}}">
 {{if ne .Page "login"}}
 <header class="topbar">
-  <a class="brand" href="/"><img src="/static/icon.svg?v={{.Version}}" alt="" width="22" height="22">lanwake</a>
+  <a class="brand" href="/"><img src="/static/icon.svg?v={{.Version}}" alt="" width="22" height="22">Traveler's Reveille</a>
   <nav>
     <a href="/" {{if or (eq .Page "devices") (eq .Page "device")}}aria-current="page"{{end}}>Devices</a>
     <a href="/schedules" {{if eq .Page "schedules"}}aria-current="page"{{end}}>Schedules</a>
