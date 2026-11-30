@@ -16,7 +16,9 @@ services:
       # --- Network ---
       - HTTP_PORT=8085     # port for the web UI and API
       # - HTTP_ADDR=192.168.4.10   # listen on one address only (default: all)
-      - INTERFACES=eth0    # comma-separated; leave out to use every physical interface
+      # Interfaces to scan, comma-separated (default: every physical interface
+      # with an IPv4 address). Names vary by host; check with `ip -br addr`.
+      # - INTERFACES=eth0,eth1
 
       # --- User and time ---
       - PUID=568           # user the app runs as; also owns the files in /data
