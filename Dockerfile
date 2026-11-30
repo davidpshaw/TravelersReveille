@@ -4,6 +4,9 @@
 ARG GO_VERSION=1.24
 FROM golang:${GO_VERSION}-alpine AS build
 RUN apk add --no-cache gcc musl-dev
+# musl 1.2.4+ hides pread64/pwrite64/off64_t unless this is defined, and the
+# vendored SQLCipher C code uses them. glibc builds don't need it.
+ENV CGO_CFLAGS="-D_LARGEFILE64_SOURCE"
 WORKDIR /src
 COPY . .
 # Lint first: go vet, plus the rule that every function has a doc comment.

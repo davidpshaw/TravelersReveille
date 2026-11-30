@@ -4,3 +4,4 @@
 /bin/
 /data/
 /reveille
+/docker-compose.override.yml
