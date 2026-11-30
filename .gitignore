@@ -1,0 +1,6 @@
+/lanwake
+/bin/
+/data/
+*.db
+*.db-wal
+*.db-shm

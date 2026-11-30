@@ -1,0 +1,1 @@
+Vendored from https://github.com/WissCore/go-sqlcipher at commit c74445a871e97c6e8a404463ef353f0fbe1d2298 (SQLCipher 4.15.0, SQLite 3.53.0). Test files removed; go.mod trimmed to 'go 1.24' with no requirements (test-only deps). No other changes.
