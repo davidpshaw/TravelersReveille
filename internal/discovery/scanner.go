@@ -345,6 +345,9 @@ func (s *Scanner) merge(ctx context.Context, obs []Observation) []store.Sighting
 			continue
 		}
 		mac := o.MAC
+		if mac == "" && o.IP.Equal(ifc.IP) {
+			mac = ifc.MAC.String() // the host itself, e.g. its own Bonjour name
+		}
 		if mac == "" {
 			mac = table[o.IP.String()]
 		}
