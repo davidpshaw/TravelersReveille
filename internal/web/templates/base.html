@@ -1,0 +1,32 @@
+{{define "base"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · lanwake</title>
+<link rel="stylesheet" href="/static/app.css?v={{.Version}}">
+<link rel="icon" href="/static/icon.svg?v={{.Version}}" type="image/svg+xml">
+</head>
+<body data-page="{{.Page}}">
+{{if ne .Page "login"}}
+<header class="topbar">
+  <a class="brand" href="/"><img src="/static/icon.svg?v={{.Version}}" alt="" width="22" height="22">lanwake</a>
+  <nav>
+    <a href="/" {{if or (eq .Page "devices") (eq .Page "device")}}aria-current="page"{{end}}>Devices</a>
+    <a href="/schedules" {{if eq .Page "schedules"}}aria-current="page"{{end}}>Schedules</a>
+    <a href="/settings" {{if eq .Page "settings"}}aria-current="page"{{end}}>Settings</a>
+  </nav>
+  <span class="live" id="live" title="Live updates">offline</span>
+  {{if .AuthEnabled}}<form method="post" action="/logout"><button class="link" type="submit">Log out</button></form>{{end}}
+</header>
+{{end}}
+<main id="main" data-device-id="{{.DeviceID}}">
+{{template "content" .}}
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+{{if ne .Page "login"}}
+<script src="/static/common.js?v={{.Version}}"></script>
+<script src="/static/{{.Page}}.js?v={{.Version}}"></script>
+{{end}}
+</body>
+</html>{{end}}

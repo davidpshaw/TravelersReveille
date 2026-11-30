@@ -1,0 +1,11 @@
+{{define "content"}}
+<section class="login card">
+  <h1><img src="/static/icon.svg?v={{.Version}}" alt="" width="28" height="28"> lanwake</h1>
+  <form method="post" action="/login">
+    <input type="hidden" name="next" value="{{.Next}}">
+    <label>Password <input type="password" name="password" autocomplete="current-password" autofocus required></label>
+    {{if .Error}}<p class="error">{{.Error}}</p>{{end}}
+    <button class="primary" type="submit">Log in</button>
+  </form>
+</section>
+{{end}}

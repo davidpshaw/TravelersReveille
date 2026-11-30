@@ -1,0 +1,30 @@
+{{define "content"}}
+<div class="pagehead"><h1>Settings</h1></div>
+<div class="grid">
+  <section class="card">
+    <h2>Scanning</h2>
+    <form id="settings-form" class="stack">
+      <label>Scan every (minutes) <input id="interval" type="number" min="1" max="1440" required></label>
+      <fieldset>
+        <legend>Discovery protocols</legend>
+        <label class="check"><input type="checkbox" checked disabled> ARP (always on; finds MAC addresses)</label>
+        <label class="check"><input type="checkbox" id="mdns"> mDNS / Bonjour</label>
+        <label class="check"><input type="checkbox" id="ssdp"> SSDP / UPnP</label>
+        <label class="check"><input type="checkbox" id="rdns"> Reverse DNS</label>
+      </fieldset>
+      <label>Default time zone for schedules <select id="tz"></select></label>
+      <button class="primary" type="submit">Save</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Status</h2>
+    <dl class="facts" id="info"></dl>
+    <button id="scan-now" type="button">Scan now</button>
+  </section>
+</div>
+<section class="card">
+  <h2>Interfaces</h2>
+  <table class="plain"><thead><tr><th>Name</th><th>Address</th><th>Subnet</th><th>Broadcast</th><th>MAC</th></tr></thead><tbody id="ifaces"></tbody></table>
+  <p class="muted small">Set with the <code>INTERFACES</code> environment variable. To cover another subnet with full support, give the host a network connection on it.</p>
+</section>
+{{end}}

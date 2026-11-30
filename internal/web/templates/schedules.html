@@ -1,0 +1,20 @@
+{{define "content"}}
+<div class="pagehead"><h1>Schedules</h1></div>
+<div class="tablewrap">
+<table class="plain wide">
+  <thead><tr><th>Device</th><th>When</th><th>Time zone</th><th>Next run</th><th>Last run</th><th>On</th><th></th></tr></thead>
+  <tbody id="rows"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+</table>
+</div>
+<section class="card">
+  <h2>Add a schedule</h2>
+  <form id="schedule-form" class="inline wrap">
+    <select id="device" required aria-label="Device"></select>
+    <input id="cron" placeholder="30 6 * * 1-5" required aria-label="Cron expression">
+    <select id="tz" aria-label="Time zone"></select>
+    <label class="check"><input type="checkbox" id="verify" checked> Check it wakes</label>
+    <button class="primary" type="submit">Add</button>
+  </form>
+  <p class="muted small" id="cron-preview">Cron format: minute hour day month weekday. Example: <code>30 6 * * 1-5</code> is 6:30 on weekdays.</p>
+</section>
+{{end}}

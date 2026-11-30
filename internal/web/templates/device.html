@@ -1,0 +1,61 @@
+{{define "content"}}
+<p class="back"><a href="/">← All devices</a></p>
+<div class="pagehead">
+  <h1><span class="dot" id="dot"></span> <span id="title">Device</span></h1>
+  <div class="actions">
+    <label class="check"><input type="checkbox" id="verify" checked> Check it wakes</label>
+    <button class="primary" id="wake" type="button">Wake</button>
+  </div>
+</div>
+<p id="wake-status" class="muted"></p>
+
+<div class="grid">
+  <section class="card">
+    <h2>Details</h2>
+    <form id="details-form" class="stack">
+      <label>Nickname <input id="nickname" maxlength="100" placeholder="Shown instead of the discovered name"></label>
+      <label>Notes <textarea id="notes" rows="3" maxlength="2000"></textarea></label>
+      <button type="submit">Save</button>
+    </form>
+    <dl class="facts" id="facts"></dl>
+  </section>
+
+  <section class="card">
+    <h2>Wake-on-LAN</h2>
+    <form id="wol-form" class="stack">
+      <label>UDP port <input id="wol-port" type="number" min="1" max="65535" value="9"></label>
+      <label>Broadcast address <input id="wol-broadcast" placeholder="Subnet default"></label>
+      <label>SecureOn password <input id="secureon" placeholder="Optional, e.g. 00:11:22:33:44:55" autocomplete="off"></label>
+      <button type="submit">Save</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Schedules</h2>
+  <table class="plain"><thead><tr><th>When</th><th>Next run</th><th>Last run</th><th>On</th><th></th></tr></thead>
+    <tbody id="schedules"></tbody></table>
+  <form id="schedule-form" class="inline wrap">
+    <input id="cron" placeholder="30 6 * * 1-5" required aria-label="Cron expression">
+    <select id="tz" aria-label="Time zone"></select>
+    <label class="check"><input type="checkbox" id="sched-verify" checked> Check it wakes</label>
+    <button type="submit">Add schedule</button>
+  </form>
+  <p class="muted small" id="cron-preview">Cron format: minute hour day month weekday. Example: <code>30 6 * * 1-5</code> is 6:30 on weekdays.</p>
+</section>
+
+<div class="grid">
+  <section class="card"><h2>Names</h2><table class="plain"><thead><tr><th>Source</th><th>Name</th><th>Last seen</th></tr></thead><tbody id="names"></tbody></table></section>
+  <section class="card"><h2>Addresses</h2><table class="plain"><thead><tr><th>IP</th><th>Last seen</th></tr></thead><tbody id="addresses"></tbody></table></section>
+</div>
+
+<section class="card"><h2>Services</h2><table class="plain"><thead><tr><th>Protocol</th><th>Type</th><th>Port</th><th>Details</th></tr></thead><tbody id="services"></tbody></table></section>
+
+<section class="card"><h2>Wake history</h2><table class="plain"><thead><tr><th>Sent</th><th>How</th><th>Result</th></tr></thead><tbody id="wakes"></tbody></table></section>
+
+<section class="card danger">
+  <h2>Forget this device</h2>
+  <p class="muted small">Removes its nickname, notes, schedules and history. If it's still on the network, the next scan adds it back as new.</p>
+  <button id="delete" class="danger" type="button">Forget device</button>
+</section>
+{{end}}

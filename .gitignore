@@ -1,6 +1,6 @@
-/lanwake
+*.db
+*.db-shm
+*.db-wal
 /bin/
 /data/
-*.db
-*.db-wal
-*.db-shm
+/lanwake

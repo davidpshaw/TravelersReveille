@@ -1,0 +1,37 @@
+{{define "content"}}
+<div class="pagehead">
+  <h1>Devices <span class="count" id="count"></span></h1>
+  <div class="scan">
+    <span id="scan-status" class="muted"></span>
+    <button id="scan-now" type="button">Scan now</button>
+  </div>
+</div>
+
+<div class="toolbar">
+  <input id="q" type="search" placeholder="Search names, IPs, MACs, vendors" aria-label="Search">
+  <select id="filter" aria-label="Show">
+    <option value="">All devices</option>
+    <option value="true">Online</option>
+    <option value="false">Offline</option>
+  </select>
+  <select id="subnet" aria-label="Subnet"><option value="">All subnets</option></select>
+</div>
+
+<div class="tablewrap">
+<table class="devices">
+  <thead><tr>
+    <th class="dotcol"><span class="sr">Status</span></th><th>Name</th><th>IP</th><th class="hide-sm">MAC</th><th class="hide-sm">Vendor</th><th class="hide-sm">Last seen</th><th></th>
+  </tr></thead>
+  <tbody id="rows"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+</table>
+</div>
+
+<details class="card wake-mac">
+  <summary>Wake a device by MAC address</summary>
+  <form id="wake-mac-form" class="inline">
+    <input id="wake-mac" placeholder="aa:bb:cc:dd:ee:ff" required aria-label="MAC address">
+    <button class="primary" type="submit">Send wake packet</button>
+  </form>
+  <p class="muted small">For devices that haven't been discovered yet. The packet goes out on every interface.</p>
+</details>
+{{end}}

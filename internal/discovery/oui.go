@@ -36,7 +36,9 @@ func LoadOUI(path string) (OUI, error) {
 	defer f.Close()
 	r := csv.NewReader(f)
 	r.FieldsPerRecord = -1
-	if _, err := r.Read(); err != nil { // header
+	if _, err := r.Read(); err == io.EOF { // header; an empty file means "no list"
+		return out, nil
+	} else if err != nil {
 		return out, err
 	}
 	for {
