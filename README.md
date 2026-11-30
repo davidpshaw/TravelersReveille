@@ -206,3 +206,10 @@ connection, owned by a writer goroutine. Every change is queued to it through
 savepoint per change so one failure doesn't undo the others. Reads use a
 separate pool of read-only connections, which WAL mode lets run alongside the
 writer. Network work never happens inside a transaction.
+
+## License
+
+Traveler's Reveille is free software, released under the
+[GNU General Public License v3.0](LICENSE). The vendored SQLCipher driver in
+`third_party/go-sqlcipher` keeps its own licenses (MIT, BSD-style and public domain, all
+compatible with the GPL); see `third_party/go-sqlcipher/LICENSE` and `NOTICE`.
