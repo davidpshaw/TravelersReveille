@@ -160,9 +160,19 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mux.ServeHTTP(w, r)
 }
 
-// sameOrigin refuses state-changing requests sent by other websites. A
-// browser always sends an Origin header on cross-site POST, PATCH and
-// DELETE requests; if it names a different host, the request is refused.
+// sameOrigin refuses state-changing requests sent by other websites.
+//
+// Modern browsers send a Sec-Fetch-Site header saying where a request came
+// from: "same-origin" (one of our own pages), "none" (the user typed the
+// address or used a bookmark), or "same-site"/"cross-site" (another site).
+// When it is present it decides. It has to come first: because pages send
+// "Referrer-Policy: no-referrer", Chromium browsers send "Origin: null" when
+// a form is submitted, so the login form would never match on Origin.
+//
+// Older browsers don't send Sec-Fetch-Site but do send an Origin header on
+// cross-site POST, PATCH and DELETE requests; if it names a different host,
+// the request is refused. Tools like curl send neither and are allowed (the
+// login password or API token still applies to them).
 //
 // Parameters:
 //   - r: the request.
@@ -172,6 +182,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *Server) sameOrigin(r *http.Request) bool {
 	if r.Method == http.MethodGet || r.Method == http.MethodHead {
 		return true
+	}
+	switch r.Header.Get("Sec-Fetch-Site") {
+	case "same-origin", "none":
+		return true
+	case "":
+		// Not sent: fall through to the Origin check below.
+	default:
+		return false
 	}
 	origin := r.Header.Get("Origin")
 	if origin == "" {

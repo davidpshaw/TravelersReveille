@@ -181,4 +181,44 @@ func TestCrossSiteRefused(t *testing.T) {
 	if res.StatusCode != http.StatusForbidden {
 		t.Fatalf("want 403, got %d", res.StatusCode)
 	}
+
+	// A modern browser marks requests from other sites with Sec-Fetch-Site,
+	// and that is refused even if the Origin header was hidden.
+	req, _ = http.NewRequest("POST", ts.URL+"/api/scan", nil)
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	req.Header.Set("Origin", "null")
+	if res, _ := noRedirect.Do(req); res.StatusCode != http.StatusForbidden {
+		t.Fatalf("cross-site Sec-Fetch-Site: want 403, got %d", res.StatusCode)
+	}
+}
+
+// TestLoginFormWithNullOrigin checks the login form works the way Chromium
+// browsers submit it: because pages send "Referrer-Policy: no-referrer", the
+// browser sends "Origin: null" along with "Sec-Fetch-Site: same-origin".
+//
+// Parameters:
+//   - t: the running test.
+//
+// Returns: nothing.
+func TestLoginFormWithNullOrigin(t *testing.T) {
+	ts := newTestServer(t, "s3cret")
+	form := url.Values{"password": {"s3cret"}, "next": {"/"}}
+	req, _ := http.NewRequest("POST", ts.URL+"/login", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Origin", "null")
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	res, err := noRedirect.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("want 303 redirect after login, got %d", res.StatusCode)
+	}
+	found := false
+	for _, c := range res.Cookies() {
+		found = found || (c.Name == sessionCookie && c.Value != "")
+	}
+	if !found {
+		t.Fatal("no session cookie set")
+	}
 }
