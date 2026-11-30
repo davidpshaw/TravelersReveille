@@ -84,13 +84,25 @@ Go, make, Docker Engine and the Compose v2 plugin).
   interfaces (`INTERFACES`). Remote-subnet unicast probing is a possible v2
   feature.
 
+## Verified (as of 0.1.2, 2026-11-30)
+
+- On the owner's TrueNAS (test instance http://192.168.7.200:38085, host
+  networking, compose `secrets:`): the image runs, LAN scans find ~50
+  devices, UI password login works over plain HTTP, and SQLCipher encryption
+  of an existing database works (file on disk is encrypted, devices kept).
+- Encrypting an existing database keeps nicknames, after both a clean stop
+  and a hard kill that leaves a `-wal` file.
+- In WSL with mirrored networking, scans find the LAN's devices too.
+
+When testing anything browser-facing (login, forms, CSRF), use a LAN IP over
+plain HTTP, not `localhost`: browsers treat localhost as a secure origin and
+send headers (`Sec-Fetch-Site`) that a real NAS deployment never gets. That
+difference hid the 0.1.1 login bug.
+
 ## Not yet verified
 
-- The Docker image builds, runs and passes its healthcheck (in WSL, and
-  0.1.0 pulled back from Docker Hub). It hasn't run on TrueNAS yet, and the
-  arm64 build is untested.
-- ARP sweeps and Wake-on-LAN through WSL's mirrored networking are untested;
-  Windows owns the network adapter, so raw frames may not reach the LAN.
+- The arm64 image has never been built.
+- Wake-on-LAN against a real sleeping machine (from TrueNAS or WSL).
 - mDNS and SSDP are tested against hand-built packets only, not real
   devices. ARP, the store, encryption, scheduling, wake, the API and the UI
   were exercised end to end.
