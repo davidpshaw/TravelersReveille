@@ -27,7 +27,7 @@ button or on a schedule.
 ```yaml
 services:
   reveille:
-    image: davidshawcodes/travelersreveille:0.1.1
+    image: davidshawcodes/travelersreveille:0.1.2
     network_mode: host        # required: broadcast and multicast don't cross Docker's bridge
     cap_add: [NET_RAW]        # ICMP ping for wake checks
     environment:

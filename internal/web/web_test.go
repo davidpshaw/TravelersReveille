@@ -192,33 +192,60 @@ func TestCrossSiteRefused(t *testing.T) {
 	}
 }
 
-// TestLoginFormWithNullOrigin checks the login form works the way Chromium
-// browsers submit it: because pages send "Referrer-Policy: no-referrer", the
-// browser sends "Origin: null" along with "Sec-Fetch-Site: same-origin".
+// TestLoginForm checks the login form works the ways browsers submit it:
+// over HTTPS or localhost with "Sec-Fetch-Site: same-origin" (and possibly
+// "Origin: null"), and over plain HTTP to a LAN address with only the
+// page's own Origin.
 //
 // Parameters:
 //   - t: the running test.
 //
 // Returns: nothing.
-func TestLoginFormWithNullOrigin(t *testing.T) {
+func TestLoginForm(t *testing.T) {
 	ts := newTestServer(t, "s3cret")
-	form := url.Values{"password": {"s3cret"}, "next": {"/"}}
-	req, _ := http.NewRequest("POST", ts.URL+"/login", strings.NewReader(form.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Origin", "null")
-	req.Header.Set("Sec-Fetch-Site", "same-origin")
-	res, err := noRedirect.Do(req)
+	cases := map[string]map[string]string{
+		"https or localhost": {"Origin": "null", "Sec-Fetch-Site": "same-origin"},
+		"plain http lan":     {"Origin": ts.URL},
+	}
+	for name, headers := range cases {
+		form := url.Values{"password": {"s3cret"}, "next": {"/"}}
+		req, _ := http.NewRequest("POST", ts.URL+"/login", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		for k, v := range headers {
+			req.Header.Set(k, v)
+		}
+		res, err := noRedirect.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.StatusCode != http.StatusSeeOther {
+			t.Fatalf("%s: want 303 redirect after login, got %d", name, res.StatusCode)
+		}
+		found := false
+		for _, c := range res.Cookies() {
+			found = found || (c.Name == sessionCookie && c.Value != "")
+		}
+		if !found {
+			t.Fatalf("%s: no session cookie set", name)
+		}
+	}
+}
+
+// TestReferrerPolicy checks pages send "Referrer-Policy: same-origin".
+// With "no-referrer", Chromium browsers send "Origin: null" on form submits
+// over plain HTTP, and the login form is refused as cross-site.
+//
+// Parameters:
+//   - t: the running test.
+//
+// Returns: nothing.
+func TestReferrerPolicy(t *testing.T) {
+	ts := newTestServer(t, "s3cret")
+	res, err := noRedirect.Get(ts.URL + "/login")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.StatusCode != http.StatusSeeOther {
-		t.Fatalf("want 303 redirect after login, got %d", res.StatusCode)
-	}
-	found := false
-	for _, c := range res.Cookies() {
-		found = found || (c.Name == sessionCookie && c.Value != "")
-	}
-	if !found {
-		t.Fatal("no session cookie set")
+	if got := res.Header.Get("Referrer-Policy"); got != "same-origin" {
+		t.Fatalf("Referrer-Policy: want same-origin, got %q", got)
 	}
 }

@@ -142,7 +142,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Content-Security-Policy", contentSecurityPolicy)
 	h.Set("X-Content-Type-Options", "nosniff")
-	h.Set("Referrer-Policy", "no-referrer")
+	// "same-origin", not "no-referrer": with no-referrer, Chromium browsers
+	// send "Origin: null" on form submits, which sameOrigin must refuse.
+	// Other sites still get no referrer.
+	h.Set("Referrer-Policy", "same-origin")
 	h.Set("X-Frame-Options", "DENY")
 
 	if !s.sameOrigin(r) {
@@ -162,17 +165,19 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // sameOrigin refuses state-changing requests sent by other websites.
 //
-// Modern browsers send a Sec-Fetch-Site header saying where a request came
-// from: "same-origin" (one of our own pages), "none" (the user typed the
-// address or used a bookmark), or "same-site"/"cross-site" (another site).
-// When it is present it decides. It has to come first: because pages send
-// "Referrer-Policy: no-referrer", Chromium browsers send "Origin: null" when
-// a form is submitted, so the login form would never match on Origin.
+// Browsers send a Sec-Fetch-Site header saying where a request came from:
+// "same-origin" (one of our own pages), "none" (the user typed the address
+// or used a bookmark), or "same-site"/"cross-site" (another site). When it
+// is present it decides. Browsers only send it to HTTPS and localhost
+// addresses, though, so a plain-HTTP LAN address like http://192.168.1.5
+// never gets it.
 //
-// Older browsers don't send Sec-Fetch-Site but do send an Origin header on
-// cross-site POST, PATCH and DELETE requests; if it names a different host,
-// the request is refused. Tools like curl send neither and are allowed (the
-// login password or API token still applies to them).
+// Without it, the Origin header decides: browsers send it on POST, PATCH
+// and DELETE requests, and if it names a different host the request is
+// refused. "Origin: null" (an origin the browser chose to hide) is refused
+// too. Pages send "Referrer-Policy: same-origin" so that the app's own forms
+// carry their real Origin. Tools like curl send neither header and are
+// allowed (the login password or API token still applies to them).
 //
 // Parameters:
 //   - r: the request.

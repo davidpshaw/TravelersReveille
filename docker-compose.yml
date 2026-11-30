@@ -3,7 +3,7 @@
 # default and can be uncommented to change it. See "Settings" in README.md.
 services:
   reveille:
-    image: davidshawcodes/travelersreveille:0.1.1
+    image: davidshawcodes/travelersreveille:0.1.2
     container_name: reveille
     # Host networking is required: ARP, Bonjour, SSDP and Wake-on-LAN all use
     # broadcast or multicast, which Docker's default bridge network blocks.
