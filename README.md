@@ -6,6 +6,9 @@ A small web app for your home network. It finds the devices on your LAN,
 lets you give them nicknames, and wakes them with Wake-on-LAN, either with a
 button or on a schedule.
 
+![The Devices page: discovered devices with name, IP, MAC address, vendor, last seen and a Wake button](docs/screenshot-devices.png)
+<sub>Screenshots use made-up demo devices.</sub>
+
 - **Discovery:** ARP (every device, with its MAC address), mDNS/Bonjour
   (Apple devices, printers, Chromecasts, HomeKit, Linux with Avahi),
   SSDP/UPnP (TVs, Sonos, Plex/Jellyfin, routers) and reverse DNS. Scans run on
@@ -24,7 +27,7 @@ button or on a schedule.
 ```yaml
 services:
   reveille:
-    image: davidshawcodes/travelersreveille:0.1.0
+    image: davidshawcodes/travelersreveille:0.1.1
     network_mode: host        # required: broadcast and multicast don't cross Docker's bridge
     cap_add: [NET_RAW]        # ICMP ping for wake checks
     environment:
@@ -55,14 +58,42 @@ See `docker-compose.yml` for a fuller example with encryption and a UI password.
 | `INTERFACES` | (auto) | Comma-separated interfaces to scan, e.g. `eth0,eth1`. Auto picks every physical interface with an IPv4 address and skips Docker, VPN and loopback interfaces. |
 | `PUID` / `PGID` | `568` | User and group the app runs as after start-up. It also owns the files in `/data`. |
 | `TZ` | `UTC` | Time zone for log timestamps. Schedules have their own time zone. |
-| `DB_KEY_FILE` / `DB_KEY` | (none) | Turns on database encryption (see below). The file form works with Docker secrets. |
+| `DB_KEY_FILE` / `DB_KEY` | (none) | Turns on database encryption (see below). Set one or the other, not both: `DB_KEY` is the key itself; `DB_KEY_FILE` is the path, inside the container, of a file holding it (see [Secrets in files](#secrets-in-files)). |
 | `DB_DECRYPT` | `false` | With the current key set, converts an encrypted database back to plain SQLite. |
-| `UI_PASSWORD_FILE` / `UI_PASSWORD` | (none) | Requires this password for the UI and API. |
+| `UI_PASSWORD_FILE` / `UI_PASSWORD` | (none) | Requires this password for the UI and API. Set one or the other, not both: `UI_PASSWORD` is the password itself; `UI_PASSWORD_FILE` is the path, inside the container, of a file holding it. |
 | `OUI_FILE` | `/app/oui.csv` | IEEE MAC vendor list. The Docker image includes it. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 
 The scan interval, enabled protocols and default schedule time zone are set
 on the Settings page and stored in the database.
+
+### Secrets in files
+
+The database key and the UI password can each be given in one of two ways.
+Pick one; if both are set, the `_FILE` one is used and the other is ignored.
+
+- **Directly:** `UI_PASSWORD=your-password`. Simple, but anyone who can read
+  the compose file or run `docker inspect` can see it.
+- **In a file:** `UI_PASSWORD_FILE=/run/secrets/reveille_ui_password`. The
+  container can't see the NAS's files, so the file has to be mounted into it,
+  and the `_FILE` setting names the path **inside the container**, not the
+  path on the NAS. Compose `secrets:` does the mounting:
+
+```yaml
+services:
+  reveille:
+    environment:
+      - UI_PASSWORD_FILE=/run/secrets/reveille_ui_password   # inside the container
+    secrets:
+      - reveille_ui_password
+
+secrets:
+  reveille_ui_password:
+    file: /mnt/tank/apps/reveille-secrets/ui_password       # on the NAS
+```
+
+A trailing newline in the file is ignored. The file is read before the app
+switches to `PUID`, so it can be readable by root only (`chmod 600`).
 
 ## Upgrading
 
@@ -84,8 +115,9 @@ openssl rand -base64 32 > /mnt/tank/apps/reveille-secrets/db_key
 chmod 600 /mnt/tank/apps/reveille-secrets/db_key
 ```
 
-Then set `DB_KEY_FILE` to that file (as a Docker secret, or a read-only bind
-mount). On the next start, an existing plain database is backed up and then
+Then mount that file into the container as a secret and set
+`DB_KEY_FILE=/run/secrets/reveille_db_key` (the path inside the container, not
+on the NAS; see [Secrets in files](#secrets-in-files)). On the next start, an existing plain database is backed up and then
 converted. SQLCipher encrypts the whole file, including the write-ahead log,
 with AES-256.
 
@@ -114,6 +146,8 @@ USB Ethernet adapter on that router's LAN), then list both interfaces in
 - "Check it wakes" pings the device every 5 seconds for up to 3 minutes and
   marks it online when it answers.
 
+![A device's page: nickname and notes, Wake-on-LAN settings and its schedules](docs/screenshot-device.png)
+
 ## Schedules
 
 Schedules use standard 5-field cron syntax: `minute hour day month weekday`.
@@ -128,6 +162,8 @@ Schedules use standard 5-field cron syntax: `minute hour day month weekday`.
 Each schedule has its own time zone. If the container was down when a run
 was due, that run is skipped, not run late. The UI shows the next few run
 times as you type an expression.
+
+![The Schedules page: each schedule's device, cron expression, time zone, next and last run](docs/screenshot-schedules.png)
 
 ## API
 

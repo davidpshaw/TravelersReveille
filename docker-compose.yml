@@ -3,7 +3,7 @@
 # default and can be uncommented to change it. See "Settings" in README.md.
 services:
   reveille:
-    image: davidshawcodes/travelersreveille:0.1.0
+    image: davidshawcodes/travelersreveille:0.1.1
     container_name: reveille
     # Host networking is required: ARP, Bonjour, SSDP and Wake-on-LAN all use
     # broadcast or multicast, which Docker's default bridge network blocks.
@@ -26,15 +26,34 @@ services:
       - TZ=America/New_York  # log timestamps (default UTC); schedules have their own time zone
 
       # --- Security (optional) ---
-      # Encrypt the database. Prefer the _FILE form with a secret only you can read.
-      # - DB_KEY_FILE=/run/secrets/reveille_db_key
-      # - DB_KEY=your-passphrase
+      # The UI password and the database key can each be set in ONE of two
+      # ways. Use either line of a pair, never both: if both are set, the
+      # *_FILE line wins and the other is ignored.
+      #
+      #   Option A, directly:  UI_PASSWORD=your-password
+      #     Simplest. Anyone who can read this file or run `docker inspect`
+      #     can see it.
+      #
+      #   Option B, from a file on the NAS (keeps it out of this file):
+      #     1. Put the password in a file on the NAS, e.g.
+      #        /mnt/tank/apps/reveille-secrets/ui_password
+      #     2. Uncomment the matching lines in BOTH secrets: sections near the
+      #        bottom of this file, and set file: to that NAS path. This makes
+      #        the file appear inside the container as /run/secrets/<name>.
+      #     3. Uncomment the *_FILE line below. Leave it as /run/secrets/...:
+      #        the app reads the file from inside the container, so never put
+      #        the NAS path here.
+      #
+      # Require a password for the web UI and API (pick one line):
+      # - UI_PASSWORD=your-password                            # option A
+      # - UI_PASSWORD_FILE=/run/secrets/reveille_ui_password   # option B
+      # Encrypt the database (pick one line). Keep the key safe: without it
+      # the data can't be recovered.
+      # - DB_KEY=your-passphrase                               # option A
+      # - DB_KEY_FILE=/run/secrets/reveille_db_key             # option B
       # Convert an encrypted database back to plain SQLite: start once with
       # the current key and this set, then remove both.
       # - DB_DECRYPT=true
-      # Require a password for the web UI and API.
-      # - UI_PASSWORD_FILE=/run/secrets/reveille_ui_password
-      # - UI_PASSWORD=your-password
 
       # --- Other ---
       # - LOG_LEVEL=info   # debug, info, warn or error
