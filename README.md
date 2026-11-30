@@ -1,6 +1,6 @@
 # Traveler's Reveille
 
-<sub>Repo: `TravelersReveille` · Image: `davidpshaw/travelersreveille` · Binary: `reveille`</sub>
+<sub>Repo: `TravelersReveille` · Image: `davidshawcodes/travelersreveille` · Binary: `reveille`</sub>
 
 A small web app for your home network. It finds the devices on your LAN,
 lets you give them nicknames, and wakes them with Wake-on-LAN, either with a
@@ -24,7 +24,7 @@ button or on a schedule.
 ```yaml
 services:
   reveille:
-    image: davidpshaw/travelersreveille:0.1.0
+    image: davidshawcodes/travelersreveille:0.1.0
     network_mode: host        # required: broadcast and multicast don't cross Docker's bridge
     cap_add: [NET_RAW]        # ICMP ping for wake checks
     environment:

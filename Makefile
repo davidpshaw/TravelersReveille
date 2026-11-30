@@ -1,6 +1,6 @@
 VERSION ?= dev
 TAGS = netgo osusergo sqlite_omit_load_extension
-IMAGE ?= davidpshaw/travelersreveille
+IMAGE ?= davidshawcodes/travelersreveille
 
 .PHONY: build test lint run docker docker-multiarch
 

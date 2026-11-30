@@ -9,7 +9,7 @@ Traveler's Reveille: a LAN device-discovery and Wake-on-LAN web app, run as
 one Docker container with host networking. Go 1.24, standard library only,
 except the SQLCipher driver vendored in `third_party/go-sqlcipher`.
 
-- Repo: `TravelersReveille` · Docker image: `davidpshaw/travelersreveille`
+- Repo: `TravelersReveille` · Docker image: `davidshawcodes/travelersreveille`
   (Docker Hub needs lower case) · binary and container: `reveille`
 - License: GPL-3.0. New dependencies must be GPL-compatible.
 - Owner works in Docker on a TrueNAS box with several 192.168.x subnets
